@@ -4,6 +4,10 @@ from django.contrib import admin
 from django.urls import include, path
 from rest_framework_simplejwt.views import TokenRefreshView
 
+admin.site.site_header = "Hindsfeet Administration Portal"
+admin.site.site_title = "Hindsfeet Administration Portal"
+admin.site.index_title = "Welcome to Hindsfeet Administration"
+
 
 urlpatterns = [
     path(
