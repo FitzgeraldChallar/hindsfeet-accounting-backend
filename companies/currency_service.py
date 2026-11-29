@@ -56,11 +56,17 @@ class CompanyCurrencyService:
 
     @staticmethod
     @transaction.atomic
+    
+    @staticmethod
+    @transaction.atomic
     def enable_currency(*, company, currency, make_default=False):
         currency = CompanyCurrencyService.normalize_currency(currency)
+
         enabled = CompanyCurrency.objects.filter(
-            company=company, currency=currency
+            company=company,
+            currency=currency,
         ).first()
+
         if enabled is None:
             enabled = CompanyCurrency.objects.create(
                 company=company,
@@ -71,10 +77,19 @@ class CompanyCurrencyService:
         else:
             enabled.is_active = True
             enabled.save(update_fields=["is_active", "updated_at"])
+
         if make_default:
             CompanyCurrencyService.set_default_currency(
-                company=company, currency=currency
+                company=company,
+                currency=currency,
             )
+
+        # Ensure every active currency has its default chart of accounts.
+        # Local import avoids a potential circular import.
+        from accounting.default_accounts import create_default_accounts
+
+        create_default_accounts(company)
+
         return enabled
 
     @staticmethod
