@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "invoicing",
     "banking",
     "subscriptions",
+    "storages",
 ]
 
 MIDDLEWARE = [
@@ -200,7 +201,35 @@ STORAGES = {
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# ============================================================
+# CLOUDFLARE R2 CONFIGURATION
+# ============================================================
 
+USE_R2_STORAGE = (
+    os.getenv("USE_R2_STORAGE", "false").lower() == "true"
+)
+
+if USE_R2_STORAGE:
+    R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "")
+    R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
+    R2_BUCKET_NAME = os.getenv("R2_BUCKET_NAME", "")
+    R2_ENDPOINT_URL = os.getenv("R2_ENDPOINT_URL", "")
+    R2_CUSTOM_DOMAIN = os.getenv(
+        "R2_CUSTOM_DOMAIN",
+        "",
+    ).strip()
+
+    if not all([
+        R2_ACCESS_KEY_ID,
+        R2_SECRET_ACCESS_KEY,
+        R2_BUCKET_NAME,
+        R2_ENDPOINT_URL,
+        R2_CUSTOM_DOMAIN,
+    ]):
+        raise ImproperlyConfigured(
+            "Cloudflare R2 is enabled but required environment "
+            "variables are missing."
+        )
 
 
 # ============================================================

@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from .storage import CompanyLogoStorage
 
 
 class Company(models.Model):
@@ -57,6 +58,7 @@ class Company(models.Model):
 
     logo = models.ImageField(
         upload_to="company_logos/",
+        storage=CompanyLogoStorage(),
         null=True,
         blank=True,
     )
