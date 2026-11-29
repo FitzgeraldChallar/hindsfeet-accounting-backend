@@ -314,3 +314,38 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = (
         os.getenv("SECURE_HSTS_INCLUDE_SUBDOMAINS", "false").lower() == "true"
     )
+
+# ============================================================
+# PRODUCTION ERROR LOGGING
+# ============================================================
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": (
+                "{asctime} [{levelname}] {name}: {message}"
+            ),
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "django": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": True,
+        },
+    },
+}
