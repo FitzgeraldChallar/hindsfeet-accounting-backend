@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     # Third-party
     "rest_framework",
     "corsheaders",
+    "anymail",
 
     # Local apps
     "accounts",
@@ -201,27 +202,51 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-EMAIL_BACKEND = os.getenv(
-    "EMAIL_BACKEND",
-    "django.core.mail.backends.smtp.EmailBackend",
-)
+# ============================================================
+# EMAIL CONFIGURATION
+# Local development: Brevo SMTP
+# Production: Brevo HTTPS API
+# ============================================================
 
-EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp-relay.brevo.com")
-EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
-EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "false").lower() == "true"
+EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp").lower()
+
+if EMAIL_PROVIDER == "brevo_api":
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+
+    if not BREVO_API_KEY:
+        raise ImproperlyConfigured(
+            "BREVO_API_KEY must be configured when EMAIL_PROVIDER=brevo_api."
+        )
+
+    ANYMAIL = {
+        "BREVO_API_KEY": BREVO_API_KEY,
+    }
+
+else:
+    EMAIL_BACKEND = os.getenv(
+        "EMAIL_BACKEND",
+        "django.core.mail.backends.smtp.EmailBackend",
+    )
+
+    EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp-relay.brevo.com")
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
+    EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "false").lower() == "true"
 
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
-    "Hindsfeet Support <support@hindsfeetaccounting.com>"
+    "Hindsfeet Support <support@hindsfeetaccounting.com>",
 )
 
-SUPPORT_NOTIFICATION_EMAIL = os.getenv("SUPPORT_NOTIFICATION_EMAIL", "")
+SUPPORT_NOTIFICATION_EMAIL = os.getenv(
+    "SUPPORT_NOTIFICATION_EMAIL",
+    "",
+)
 
 AUTH_USER_MODEL = "accounts.User"
 
