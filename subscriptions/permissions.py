@@ -1,3 +1,4 @@
+
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import PermissionDenied
 
@@ -70,25 +71,32 @@ class FeatureEntitlementPermission(BasePermission):
 def _company_from_object(obj):
     if obj is None:
         return None
+
     company = getattr(obj, "company", None)
     if company is not None:
         return company
+
     period = getattr(obj, "payroll_period", None)
     if period is not None:
         return getattr(period, "company", None)
+
     record = getattr(obj, "payroll_record", None)
     if record is not None:
         period = getattr(record, "payroll_period", None)
         return getattr(period, "company", None) if period else None
+
     employee = getattr(obj, "employee", None)
     if employee is not None:
         return getattr(employee, "company", None)
+
     bank_account = getattr(obj, "bank_account", None)
     if bank_account is not None:
         return getattr(bank_account, "company", None)
+
     product = getattr(obj, "product", None)
     if product is not None:
         return getattr(product, "company", None)
+
     return None
 
 
@@ -98,34 +106,86 @@ def feature_view(view_class, feature_key):
     its own permission_classes (most existing API views do).
     """
     view_class.required_feature = feature_key
+
     permissions = list(getattr(view_class, "permission_classes", []))
     if FeatureEntitlementPermission not in permissions:
         permissions.append(FeatureEntitlementPermission)
+
     view_class.permission_classes = permissions
     return view_class.as_view()
 
 
 def _resolve_company_from_route(request, view):
-    """Resolve company for action endpoints whose URL identifies a payroll period."""
+    """Resolve company for action endpoints using their route or request data."""
     path = request.path
     kwargs = getattr(view, "kwargs", {}) or {}
+
     try:
         from payroll.models import PayrollPeriod, PayrollRecord, Employee
-        from operations.models import Inventory, InventoryTransaction, PumpAttendant, FuelPump, PumpSale, Product, Sale
-        from invoicing.models import Customer, CustomerPayment, Invoice, Supplier, SupplierBill, SupplierPayment
+        from operations.models import (
+            Inventory,
+            InventoryTransaction,
+            PumpAttendant,
+            FuelPump,
+            PumpSale,
+            Product,
+            Sale,
+        )
+        from invoicing.models import (
+            Customer,
+            CustomerPayment,
+            Invoice,
+            Supplier,
+            SupplierBill,
+            SupplierPayment,
+        )
         from accounting.models import Account, JournalEntry
         from banking.models import BankAccount, BankTransaction
 
         candidates = []
+
+        # Resolve company for invoice creation from an existing sale.
+        # The sale ID is supplied in POST request data, not in the URL.
+        if (
+            "/api/invoicing/invoices/from-sale/" in path
+            and request.method == "POST"
+        ):
+            sale_id = request.data.get("sale")
+            if sale_id:
+                candidates.append(
+                    Sale.objects.select_related("company").filter(
+                        pk=sale_id
+                    ).first()
+                )
+
         if "/api/payroll/" in path:
             if kwargs.get("period_id"):
-                candidates.append(PayrollPeriod.objects.filter(pk=kwargs["period_id"]).first())
+                candidates.append(
+                    PayrollPeriod.objects.filter(
+                        pk=kwargs["period_id"]
+                    ).first()
+                )
             elif "periods" in path and kwargs.get("pk"):
-                candidates.append(PayrollPeriod.objects.filter(pk=kwargs["pk"]).first())
+                candidates.append(
+                    PayrollPeriod.objects.filter(
+                        pk=kwargs["pk"]
+                    ).first()
+                )
             elif "records" in path and kwargs.get("pk"):
-                candidates.append(PayrollRecord.objects.select_related("payroll_period__company").filter(pk=kwargs["pk"]).first())
+                candidates.append(
+                    PayrollRecord.objects.select_related(
+                        "payroll_period__company"
+                    ).filter(
+                        pk=kwargs["pk"]
+                    ).first()
+                )
             elif "employees" in path and kwargs.get("pk"):
-                candidates.append(Employee.objects.select_related("company").filter(pk=kwargs["pk"]).first())
+                candidates.append(
+                    Employee.objects.select_related("company").filter(
+                        pk=kwargs["pk"]
+                    ).first()
+                )
+
         elif "/api/operations/" in path and kwargs.get("pk"):
             model = (
                 PumpSale if "pump-sales" in path else
@@ -135,7 +195,13 @@ def _resolve_company_from_route(request, view):
                 Product if "products" in path else
                 Sale if "sales" in path else Inventory
             )
-            candidates.append(model.objects.select_related("company").filter(pk=kwargs["pk"]).first())
+
+            candidates.append(
+                model.objects.select_related("company").filter(
+                    pk=kwargs["pk"]
+                ).first()
+            )
+
         elif "/api/invoicing/" in path and kwargs.get("pk"):
             model = (
                 SupplierBill if "supplier-bills" in path else
@@ -144,18 +210,41 @@ def _resolve_company_from_route(request, view):
                 CustomerPayment if "customer-payments" in path else
                 Invoice if "invoices" in path else Customer
             )
-            candidates.append(model.objects.select_related("company").filter(pk=kwargs["pk"]).first())
+
+            candidates.append(
+                model.objects.select_related("company").filter(
+                    pk=kwargs["pk"]
+                ).first()
+            )
+
         elif "/api/accounting/" in path and kwargs.get("pk"):
-            model = JournalEntry if "journal-entries" in path else Account
-            candidates.append(model.objects.select_related("company").filter(pk=kwargs["pk"]).first())
+            model = (
+                JournalEntry if "journal-entries" in path else Account
+            )
+
+            candidates.append(
+                model.objects.select_related("company").filter(
+                    pk=kwargs["pk"]
+                ).first()
+            )
+
         elif "/api/banking/" in path and kwargs.get("pk"):
-            model = BankTransaction if "transactions" in path else BankAccount
-            candidates.append(model.objects.select_related("company").filter(pk=kwargs["pk"]).first())
+            model = (
+                BankTransaction if "transactions" in path else BankAccount
+            )
+
+            candidates.append(
+                model.objects.select_related("company").filter(
+                    pk=kwargs["pk"]
+                ).first()
+            )
 
         for obj in candidates:
             company = _company_from_object(obj)
             if company is not None:
                 return company
+
     except Exception:
         return None
+
     return None
