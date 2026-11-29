@@ -22,3 +22,5 @@ tzdata==2026.3
 urllib3==2.8.0
 whitenoise==6.12.0
 django-storages==1.14.6
+boto3==1.44.13
+botocore==1.44.13
