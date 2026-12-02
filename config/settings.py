@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "payroll",
     "invoicing",
     "banking",
+    "hospital_billing",
     "subscriptions",
     "storages",
 ]

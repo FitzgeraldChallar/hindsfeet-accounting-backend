@@ -17,7 +17,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         model = Subscription
         fields = (
             "id", "company", "plan_code", "plan_name", "monthly_price",
-            "status", "starts_at", "ends_at", "grace_until",
+            "payment_amount", "status", "starts_at", "ends_at", "grace_until",
             "payment_date", "payment_method", "payment_reference",
             "is_currently_active", "access_status", "features", "created_at", "updated_at",
         )

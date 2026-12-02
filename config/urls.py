@@ -65,6 +65,12 @@ urlpatterns = [
         "api/banking/",
         include("banking.urls"),
     ),
+
+    # Hospital Billing & Insurance
+    path(
+        "api/hospital-billing/",
+        include("hospital_billing.urls"),
+    ),
 ]
 
 

@@ -17,6 +17,7 @@ class Company(models.Model):
         PROFESSIONAL_SERVICES = "PROFESSIONAL_SERVICES", "Professional Services"
         HR_CONSULTING = "HR_CONSULTING", "HR / Consulting"
         HEALTHCARE = "HEALTHCARE", "Laboratory / Healthcare"
+        HOSPITAL = "HOSPITAL", "Hospital"
         OTHER = "OTHER", "Other"
 
     class Currency(models.TextChoices):
